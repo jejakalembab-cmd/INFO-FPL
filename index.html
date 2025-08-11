@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FPL AI Coach — Mini App</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg1: #9d4edd;
+    --bg2: #3c096c;
+    --card-bg: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.06);
+    --accent: #b388ff;
+    --glass-border: rgba(255,255,255,0.08);
+    --success: #7be495;
+    --danger: #ff7b7b;
+    --muted: rgba(255,255,255,0.7);
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: Poppins, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    color: #fff;
+  }
+
+  /* Layout */
+  .container{
+    max-width:920px;
+    margin:32px auto;
+    padding:20px;
+  }
+  header{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    margin-bottom:18px;
+  }
+  .logo{
+    background: linear-gradient(90deg,#fff,#fff);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color: transparent;
+    font-family: Orbitron, 'Poppins';
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .subtitle{
+    color: rgba(255,255,255,0.85);
+    font-size:13px;
+    margin-top:4px;
+  }
+
+  /* Search / input */
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:16px;
+    padding:16px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border:1px solid var(--glass-border);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  }
+  .row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  label{ font-size:13px; color:var(--muted); }
+  input[type=text], select{
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    padding:10px 12px;
+    border-radius:10px;
+    outline:none;
+    font-size:14px;
+    min-width:0;
+  }
+  input[type=text]::placeholder{ color: rgba(255,255,255,0.45); }
+
+  .btn{
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+    border: 1px solid rgba(255,255,255,0.08);
+    padding:10px 14px;
+    border-radius:12px;
+    cursor:pointer;
+    color:#fff;
+    font-weight:600;
+    transition: transform .12s ease, box-shadow .12s ease;
+    box-shadow: 0 6px 18px rgba(60,9,108,0.35);
+  }
+  .btn:hover{ transform: translateY(-3px); box-shadow: 0 14px 30px rgba(60,9,108,0.45); }
+  .btn--primary{
+    background: linear-gradient(90deg,var(--accent), rgba(255,255,255,0.06));
+    color:#12002b;
+    border:none;
+  }
+
+  /* Output area */
+  .outputs{
+    margin-top:16px;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:12px;
+  }
+
+  .small{
+    font-size:13px;
+    color:rgba(255,255,255,0.8);
+  }
+
+  /* Cards inside outputs */
+  .card--result{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:flex-start;
+  }
+  .player{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px;
+    border-radius:12px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    min-width:0;
+  }
+  .circle{
+    width:44px;height:44px;border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    display:grid;place-items:center;font-weight:700;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .badge{
+    padding:6px 8px;border-radius:10px;font-weight:700;font-size:12px;background:rgba(0,0,0,0.2);
+  }
+
+  /* Captain / suggestions */
+  .suggest{
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .suggest .row-small{ display:flex;justify-content:space-between;gap:8px;align-items:center; }
+  .confidence{
+    background: linear-gradient(90deg, rgba(123,228,149,0.12), rgba(255,255,255,0.02));
+    padding:6px 8px;border-radius:8px;font-weight:700;color:var(--success);
+  }
+
+  /* spinner */
+  .spinner{
+    width:28px;height:28px;border-radius:50%;
+    border:3px solid rgba(255,255,255,0.08);
+    border-top-color:var(--accent);
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  footer{ margin-top:18px; font-size:12px; color:rgba(255,255,255,0.6); text-align:center; }
+
+  /* responsive */
+  @media (min-width:720px){
+    .outputs{ grid-template-columns: 1fr 380px; }
+    .card--result{ flex-direction:column; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="logo">FPL AI COACH</div>
+        <div class="subtitle">Real-time suggestions • Gradient purple UI • Single-file for Acode / GitHub</div>
+      </div>
+    </header>
+
+    <main class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <label for="teamId">Masukkan FPL Team ID</label>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <input id="teamId" type="text" placeholder="Contoh: 123456" />
+            <button id="doFetch" class="btn btn--primary">Dapatkan Cadangan</button>
+          </div>
+          <div style="margin-top:8px;" class="small">Tak tahu team id? buka <span style="font-weight:700">https://fantasy.premierleague.com/entry/{id}/</span> dan salin nombor.</div>
+        </div>
+
+        <div style="min-width:220px;">
+          <label for="gwSelect">Gameweek (pilihan)</label>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <select id="gwSelect">
+              <option value="">(Auto detect current GW)</option>
+            </select>
+            <button id="refreshBtn" class="btn">Refresh</button>
+          </div>
+          <div style="margin-top:8px;" class="small">Jika kosong, app akan cuba detect GW semasa automatik.</div>
+        </div>
+      </div>
+
+      <div class="outputs" id="outputs">
+        <div id="leftCol">
+          <div id="statusCard" class="card card--result" style="align-items:center;justify-content:space-between;">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <div class="circle">⚡</div>
+              <div>
+                <div style="font-weight:700">Ready to coach</div>
+                <div class="small">Masukkan Team ID dan tekan &quot;Dapatkan Cadangan&quot;.</div>
+              </div>
+            </div>
+            <div id="statusAction" style="min-width:90px;display:flex;justify-content:flex-end;">
+              <div class="small" style="opacity:0.9">v1.0 • Real-time</div>
+            </div>
+          </div>
+
+          <!-- Squad preview -->
+          <div id="squadCard" class="card" style="margin-top:12px;display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:700;">Squad Preview</div>
+              <div class="small" id="teamNameLabel"></div>
+            </div>
+            <div id="starters" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+            <div style="margin-top:12px;font-size:13px;color:rgba(255,255,255,0.75)"><strong>Bench:</strong> <span id="benchList"></span></div>
+          </div>
+
+          <!-- Suggestions -->
+          <div id="suggestionsCard" class="card" style="margin-top:12px;display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:700;">Cadangan Transfer</div>
+              <div class="small">Safe • Differential • Budget</div>
+            </div>
+            <div style="margin-top:10px;" id="suggestionsList"></div>
+          </div>
+
+          <!-- Captain -->
+          <div id="captainCard" class="card" style="margin-top:12px;display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:700;">Captain Recommendation</div>
+              <div class="small" id="captainMeta"></div>
+            </div>
+            <div style="margin-top:12px;" id="captainArea"></div>
+          </div>
+
+        </div>
+
+        <aside id="rightCol">
+          <!-- Fixture difficulty -->
+          <div id="fixtureCard" class="card" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:700;">Fixture Difficulty (next 5 GW)</div>
+              <div class="small">Per club</div>
+            </div>
+            <div style="margin-top:10px;font-size:13px;color:rgba(255,255,255,0.9)" id="fixtureList"></div>
+          </div>
+
+          <!-- Debug / notes -->
+          <div id="noteCard" class="card" style="margin-top:12px;">
+            <div style="font-weight:700;">Notes</div>
+            <div style="margin-top:8px;font-size:13px;color:rgba(255,255,255,0.8)">
+              <ul style="padding-left:18px;margin:6px 0;">
+                <li>Data diambil terus dari <code>fantasy.premierleague.com/api</code> (real-time).</li>
+                <li>Jika fetch diblok browser: cuba <em>enable CORS</em> or host via GitHub Pages.</li>
+                <li>Captain suggestion gunakan <strong>form + ppg</strong> heuristic.</li>
+              </ul>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer>Built for mobile. Use responsibly — double-check transfers before committing.</footer>
+    </main>
+  </div>
+
+<script>
+(async function(){
+  // Helper utilities
+  const $ = id => document.getElementById(id);
+  const endpoints = {
+    bootstrap: 'https://fantasy.premierleague.com/api/bootstrap-static/',
+    fixtures: 'https://fantasy.premierleague.com/api/fixtures/',
+    entry: (id,gw) => `https://fantasy.premierleague.com/api/entry/${id}/event/${gw}/picks/`,
+    entrySummary: id => `https://fantasy.premierleague.com/api/entry/${id}/`
+  };
+
+  // DOM
+  const teamIdInput = $('teamId');
+  const doFetchBtn = $('doFetch');
+  const refreshBtn = $('refreshBtn');
+  const gwSelect = $('gwSelect');
+  const statusCard = $('statusCard');
+  const statusAction = $('statusAction');
+  const outputs = $('outputs');
+
+  const squadCard = $('squadCard');
+  const suggestionsCard = $('suggestionsCard');
+  const captainCard = $('captainCard');
+  const fixtureCard = $('fixtureCard');
+  const suggestionsList = $('suggestionsList');
+  const starDiv = $('starters');
+  const benchList = $('benchList');
+  const teamNameLabel = $('teamNameLabel');
+  const captainArea = $('captainArea');
+  const captainMeta = $('captainMeta');
+  const fixtureList = $('fixtureList');
+
+  function setStatus(msg, busy=false){
+    statusAction.innerHTML = '';
+    const d = document.createElement('div');
+    d.style.display='flex';d.style.alignItems='center';d.style.gap='8px';
+    if(busy){
+      const sp = document.createElement('div'); sp.className='spinner';
+      d.appendChild(sp);
+    }
+    const t = document.createElement('div'); t.className='small'; t.textContent = msg;
+    d.appendChild(t);
+    statusAction.appendChild(d);
+  }
+
+  function humanPts(n){ return (Math.round(n*100)/100).toFixed(2); }
+
+  // Fetch bootstrap static & populate GW select
+  let bootstrap = null;
+  async function loadBootstrap(){
+    setStatus('Loading global FPL data...', true);
+    try{
+      const res = await fetch(endpoints.bootstrap);
+      if(!res.ok) throw new Error('bootstrap fetch failed');
+      bootstrap = await res.json();
+      setStatus('Data loaded', false);
+      populateGwOptions();
+    }catch(err){
+      setStatus('Error loading bootstrap data. Possible CORS or network issue.');
+      console.error(err);
+    }
+  }
+  function populateGwOptions(){
+    if(!bootstrap) return;
+    gwSelect.innerHTML = '<option value="">(Auto detect current GW)</option>';
+    bootstrap.events.forEach(ev=>{
+      const o = document.createElement('option');
+      o.value = ev.id;
+      o.textContent = `GW ${ev.id} — ${ev.name || ''} ${ev.finished ? '✓' : ev.is_current ? '(current)' : ''}`;
+      gwSelect.appendChild(o);
+    });
+  }
+
+  // determine GW to use
+  function detectCurrentGw(){
+    if(!bootstrap) return null;
+    const current = bootstrap.events.find(e => e.is_current);
+    if(current) return current.id;
+    const next = bootstrap.events.find(e => e.is_next);
+    if(next) return next.id;
+    // fallback to next upcoming or highest id
+    const future = bootstrap.events.filter(e=>!e.finished);
+    if(future.length) return future[0].id;
+    return bootstrap.events[bootstrap.events.length-1].id;
+  }
+
+  // Main fetch flow
+  async function runCoach(){
+    const teamId = teamIdInput.value.trim();
+    if(!teamId){ alert('Masukkan Team ID dulu.'); teamIdInput.focus(); return; }
+
+    // determine gw
+    const gwVal = gwSelect.value || detectCurrentGw();
+    if(!gwVal){ alert('Could not determine current GW.'); return; }
+
+    // UI prep
+    setStatus('Fetching team data...', true);
+    suggestionsCard.style.display='none';
+    squadCard.style.display='none';
+    captainCard.style.display='none';
+    fixtureCard.style.display='none';
+    suggestionsList.innerHTML='';
+
+    try{
+      // fetch entry summary to get team name (non-event) and picks endpoint
+      const [entryRes, picksRes] = await Promise.all([
+        fetch(endpoints.entrySummary(teamId)),
+        fetch(endpoints.entry(teamId, gwVal))
+      ]);
+      if(!entryRes.ok) throw new Error('entry summary failed');
+      if(!picksRes.ok) throw new Error('picks fetch failed');
+      const entrySummary = await entryRes.json();
+      const picksJson = await picksRes.json();
+
+      // update team name
+      teamNameLabel.textContent = entrySummary.player_first_name ? `${entrySummary.player_first_name} ${entrySummary.player_last_name}` : `Team ${teamId}`;
+
+      // players mapping
+      const players = bootstrap.elements; // array
+      const playersById = {};
+      players.forEach(p => playersById[p.id] = p);
+
+      // picksJson has picks with element(player id) and position info
+      // Build starters & bench using 'is_captain' and position order from picksJson
+      const picks = picksJson.picks; // list for that GW
+      const starters = picks.filter(p=>p.position<=11).sort((a,b)=>a.position-b.position);
+      const bench = picks.filter(p=>p.position>11).sort((a,b)=>a.position-b.position);
+
+      // Show starters
+      starDiv.innerHTML = '';
+      starters.forEach(p=>{
+        const pl = playersById[p.element];
+        const el = document.createElement('div');
+        el.className='player';
+        el.innerHTML = `<div class="circle">${pl.web_name.match(/\b\w/)?pl.web_name.split('').slice(0,2).join(''):pl.id}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700">${pl.web_name} <span style="font-weight:600;color:var(--muted);font-size:12px">(${pl.team})</span></div>
+            <div class="small">PPG: ${humanPts(pl.points_per_game)} • Form: ${pl.form || '0'}</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div class="badge">${pl.now_cost/10}m</div>
+          </div>`;
+        starDiv.appendChild(el);
+      });
+      benchList.textContent = bench.map(b=>playersById[b.element].web_name + ' (' + playersById[b.element].now_cost/10 + 'm)').join(', ');
+      squadCard.style.display='block';
+
+      // Compute suggestions
+      setStatus('Analysing best transfers & captains...', true);
+
+      // Build candidate pool: all players
+      // We'll use heuristics: expected_score = (parseFloat(form) * 1.5) + parseFloat(points_per_game)
+      function playerScore(p){
+        const form = parseFloat(p.form) || 0;
+        const ppg = parseFloat(p.points_per_game) || 0;
+        // consider chance_of_playing_next_round if present
+        const chance = p.chance_of_playing_next_round ? parseFloat(p.chance_of_playing_next_round) / 100 : 1;
+        return (form * 1.5 + ppg) * chance;
+      }
+
+      // user's squad ids
+      const userIds = picks.map(x=>x.element);
+
+      // Safe pick: top available player NOT in squad with highest score and > 7.0m (popular)
+      const candidatesNotIn = players.filter(p => !userIds.includes(p.id));
+      const safeCandidates = candidatesNotIn
+        .filter(p => (p.now_cost/10) >= 7)
+        .sort((a,b)=> playerScore(b) - playerScore(a) );
+      const safe = safeCandidates.length? safeCandidates[0] : (candidatesNotIn[0] || null);
+
+      // Differential: low ownership (<6%) with good score
+      const diffCandidates = candidatesNotIn
+        .filter(p => p.selected_by_percent && parseFloat(p.selected_by_percent) < 6)
+        .sort((a,b) => (playerScore(b) * (6 - parseFloat(b.selected_by_percent || 0))) - (playerScore(a) * (6 - parseFloat(a.selected_by_percent || 0))));
+      const diff = diffCandidates.length? diffCandidates[0] : (candidatesNotIn.slice(0,1)[0] || null);
+
+      // Budget: cheapest player with reasonable score (>1.0)
+      const budgetCandidates = candidatesNotIn
+        .sort((a,b)=> (a.now_cost/10) - (b.now_cost/10))
+        .filter(p => playerScore(p) > 1.0);
+      const budget = budgetCandidates.length? budgetCandidates[0] : candidatesNotIn.sort((a,b)=> (a.now_cost/10) - (b.now_cost/10))[0];
+
+      // Build list
+      const suggestions = [
+        {type:'Safe Pick', reason:'Low risk, high floor', player:safe},
+        {type:'Differential', reason:'Low ownership, upside', player:diff},
+        {type:'Budget', reason:'Cheap upgrade or cheap backup', player:budget}
+      ];
+
+      // Render suggestions
+      suggestionsList.innerHTML = '';
+      suggestions.forEach(s => {
+        if(!s.player) return;
+        const p = s.player;
+        const wrap = document.createElement('div');
+        wrap.style.display='flex';
+        wrap.style.alignItems='center';
+        wrap.style.justifyContent='space-between';
+        wrap.style.gap='12px';
+        wrap.style.padding='10px';
+        wrap.style.borderRadius='12px';
+        wrap.style.marginTop='8px';
+        wrap.style.background = 'linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))';
+        wrap.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <div class="circle">${p.web_name.match(/\b\w/)?p.web_name.split('').slice(0,2).join(''):p.id}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:700">${p.web_name} <span style="font-weight:600;color:var(--muted);font-size:12px">(${p.team} • ${p.now_cost/10}m)</span></div>
+              <div class="small">${s.reason} • Selected: ${p.selected_by_percent || '0'}% • Form: ${p.form || '0'}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:800;font-size:18px">${humanPts(playerScore(p))}</div>
+            <div class="small" style="margin-top:6px">${s.type}</div>
+          </div>
+        `;
+        suggestionsList.appendChild(wrap);
+      });
+      suggestionsCard.style.display='block';
+
+      // Captain selection: pick best starter with highest (form*1.4 + ppg*1.0)
+      const starterPlayers = starters.map(s=> playersById[s.element]);
+      const bestCaptain = starterPlayers.sort((a,b)=> playerScore(b) - playerScore(a))[0];
+      const capScore = bestCaptain ? playerScore(bestCaptain) : 0;
+      captainArea.innerHTML = '';
+      if(bestCaptain){
+        const el = document.createElement('div');
+        el.style.display='flex';
+        el.style.alignItems='center';
+        el.style.gap='12px';
+        el.innerHTML = `
+          <div class="circle">${bestCaptain.web_name.slice(0,2)}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700">${bestCaptain.web_name}</div>
+            <div class="small">PPG: ${humanPts(bestCaptain.points_per_game)} • Form: ${bestCaptain.form}</div>
+          </div>
+          <div style="margin-lef
